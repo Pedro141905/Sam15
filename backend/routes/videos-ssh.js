@@ -168,8 +168,12 @@ router.get('/stream/:videoId', authMiddleware, async (req, res) => {
     // Decodificar o caminho do vídeo
     const remotePath = Buffer.from(videoId, 'base64').toString();
     
+    console.log(`🎥 Stream SSH solicitado - VideoID: ${videoId}`);
+    console.log(`📁 Caminho decodificado: ${remotePath}`);
+    
     // Verificar se o vídeo pertence ao usuário
     if (!remotePath.includes(`/${userLogin}/`)) {
+      console.log(`❌ Acesso negado - usuário: ${userLogin}, caminho: ${remotePath}`);
       return res.status(403).json({
         success: false,
         error: 'Acesso negado ao vídeo'
@@ -184,15 +188,18 @@ router.get('/stream/:videoId', authMiddleware, async (req, res) => {
 
     const serverId = serverRows.length > 0 ? serverRows[0].codigo_servidor : 1;
 
-    console.log(`🎥 Solicitação de stream para: ${path.basename(remotePath)}`);
+    console.log(`🎥 Iniciando stream SSH - Servidor: ${serverId}, Arquivo: ${path.basename(remotePath)}`);
 
     // Obter stream do vídeo
     const streamResult = await VideoSSHManager.getVideoStream(serverId, remotePath, videoId);
 
     if (!streamResult.success) {
+      console.log(`❌ Falha ao obter stream: ${streamResult.error || 'Erro desconhecido'}`);
       return res.status(500).json({
         success: false,
         error: 'Erro ao obter stream do vídeo'
+          
+          console.log(`📤 Servindo arquivo local: ${fileName} (${stats.size} bytes)`);
       });
     }
 
@@ -200,10 +207,14 @@ router.get('/stream/:videoId', authMiddleware, async (req, res) => {
     if (streamResult.type === 'local') {
       const localPath = streamResult.path;
       
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+          res.setHeader('Access-Control-Allow-Headers', 'Range');
       try {
         const stats = await fs.stat(localPath);
         const fileName = path.basename(remotePath);
         
+            console.log(`📊 Range request: ${range}`);
         // Configurar headers para streaming
         res.setHeader('Content-Type', 'video/mp4');
         res.setHeader('Content-Length', stats.size);
@@ -216,6 +227,7 @@ router.get('/stream/:videoId', authMiddleware, async (req, res) => {
         if (range) {
           const parts = range.replace(/bytes=/, "").split("-");
           const start = parseInt(parts[0], 10);
+            console.log(`📤 Servindo arquivo completo: ${fileName}`);
           const end = parts[1] ? parseInt(parts[1], 10) : stats.size - 1;
           const chunksize = (end - start) + 1;
           

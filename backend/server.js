@@ -50,12 +50,6 @@
       const requestPath = req.path.startsWith('/') ? req.path : `/${req.path}`;
       console.log(`📹 Solicitação de vídeo: ${requestPath}`);
       
-      // Se for uma URL SSH, não processar aqui - deixar para as rotas SSH
-      if (requestPath.includes('/api/videos-ssh/')) {
-        console.log(`🔄 Redirecionando para rota SSH: ${requestPath}`);
-        return next();
-      }
-      
       // Verificar se é um arquivo de vídeo ou playlist
       const isVideoFile = /\.(mp4|avi|mov|wmv|flv|webm|mkv)$/i.test(requestPath);
       const isStreamFile = /\.(m3u8|ts)$/i.test(requestPath);
@@ -220,6 +214,7 @@
   app.use('/api/auth', authRoutes);
   app.use('/api/folders', foldersRoutes);
   app.use('/api/videos', videosRoutes);
+  app.use('/api/videos-ssh', videosSSHRoutes);
   app.use('/api/playlists', playlistsRoutes);
   app.use('/api/agendamentos', agendamentosRoutes);
   app.use('/api/comerciais', comerciaisRoutes);
@@ -232,7 +227,6 @@
   app.use('/api/ftp', ftpRoutes);
   app.use('/api/servers', serversRoutes);
  app.use('/api/players', playersRoutes);
- app.use('/api/videos-ssh', videosSSHRoutes);
 
   // Rota de teste
   app.get('/api/test', (req, res) => {

@@ -276,7 +276,8 @@ const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     console.log('🎥 Configurando vídeo:', {
       original: src,
       processed: videoUrl,
-      type: fileType
+      type: fileType,
+      isSSH: src.includes('/api/videos-ssh/')
     });
 
     // Reset retry count when source changes
@@ -305,7 +306,8 @@ const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
           debug: false,
           xhrSetup: (xhr, url) => {
             xhr.withCredentials = false;
-            xhr.timeout = src.includes('/api/videos-ssh/') ? 30000 : 10000; // Mais tempo para SSH
+            xhr.timeout = src && src.includes('/api/videos-ssh/') ? 60000 : 10000; // Mais tempo para SSH
+            console.log(`🔧 Configurando XHR - URL: ${url}, Timeout: ${xhr.timeout}ms`);
           }
         });
 
@@ -322,7 +324,15 @@ const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         });
 
         hls.on(Hls.Events.ERROR, (event, data) => {
-          console.error('HLS Error:', data);
+          console.error('❌ HLS Error:', data);
+          console.error('❌ HLS Error Details:', {
+            type: data.type,
+            details: data.details,
+            fatal: data.fatal,
+            url: data.url,
+            response: data.response
+          });
+          
           if (data.fatal) {
             setIsLoading(false);
             let errorMsg = `Erro no stream: ${data.details || 'Erro desconhecido'}`;
@@ -333,6 +343,8 @@ const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 errorMsg = 'Vídeo não encontrado no servidor. Tente atualizar a lista.';
               } else if (data.details?.includes('timeout')) {
                 errorMsg = 'Timeout ao baixar vídeo do servidor. Tente novamente.';
+              } else if (data.details?.includes('NETWORK_ERROR')) {
+                errorMsg = 'Erro de rede ao acessar vídeo do servidor. Verifique sua conexão.';
               } else {
                 errorMsg = 'Erro ao acessar vídeo do servidor via SSH';
               }

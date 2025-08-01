@@ -119,9 +119,12 @@ class SSHManager {
         try {
             const { conn } = await this.getConnection(serverId);
             
+            console.log(`📤 Upload SSH - Local: ${localPath} -> Remoto: ${remotePath}`);
+            
             return new Promise((resolve, reject) => {
                 conn.sftp((err, sftp) => {
                     if (err) {
+                        console.error(`❌ Erro SFTP: ${err.message}`);
                         reject(err);
                         return;
                     }
@@ -133,6 +136,7 @@ class SSHManager {
                         
                         sftp.fastPut(localPath, remotePath, (uploadErr) => {
                             if (uploadErr) {
+                                console.error(`❌ Erro no upload: ${uploadErr.message}`);
                                 reject(uploadErr);
                                 return;
                             }
@@ -143,6 +147,7 @@ class SSHManager {
                                     console.warn('Aviso: Não foi possível definir permissões:', chmodErr);
                                 }
                                 
+                                console.log(`✅ Upload concluído: ${remotePath}`);
                                 resolve({ success: true, remotePath });
                             });
                         });

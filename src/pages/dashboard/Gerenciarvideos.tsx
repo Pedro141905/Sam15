@@ -152,8 +152,8 @@ function ModalVideo({
     if (!video.url) return '';
 
     // Se a URL já é completa, usar como está
-    if (video.url.startsWith('http')) {
-      return video.url;
+    if (url.includes('/api/videos-ssh/')) {
+      return url;
     }
 
     // Para arquivos locais, sempre usar o proxy /content do backend

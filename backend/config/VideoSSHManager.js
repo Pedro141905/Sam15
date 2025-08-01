@@ -117,11 +117,15 @@ class VideoSSHManager {
         try {
             // Verificar se já está sendo baixado
             if (this.downloadQueue.has(videoId)) {
+                console.log(`📦 Vídeo já está na fila de download: ${path.basename(remotePath)}`);
                 return this.downloadQueue.get(videoId);
             }
 
             const fileName = path.basename(remotePath);
             const localPath = path.join(this.tempDir, `${videoId}_${fileName}`);
+            
+            console.log(`📥 Tentando download - Remoto: ${remotePath}`);
+            console.log(`📁 Local: ${localPath}`);
             
             // Verificar se arquivo já existe localmente
             try {
@@ -139,6 +143,7 @@ class VideoSSHManager {
                 }
             } catch (error) {
                 // Arquivo não existe, continuar com download
+                console.log(`📥 Arquivo não está em cache, iniciando download: ${fileName}`);
             }
 
             console.log(`⬇️ Iniciando download de ${fileName} via SSH...`);
@@ -189,6 +194,7 @@ class VideoSSHManager {
                         readStream.pipe(writeStream);
                     });
                 } catch (error) {
+                    console.error(`❌ Erro ao configurar SFTP para ${fileName}:`, error);
                     reject(error);
                 }
             });
@@ -212,10 +218,13 @@ class VideoSSHManager {
 
     async getVideoStream(serverId, remotePath, videoId) {
         try {
+            console.log(`🎬 Iniciando getVideoStream - Servidor: ${serverId}, Arquivo: ${path.basename(remotePath)}`);
+            
             // Primeiro, tentar download para cache local
             const downloadResult = await this.downloadVideoToTemp(serverId, remotePath, videoId);
             
             if (downloadResult.success) {
+                console.log(`✅ Download bem-sucedido: ${downloadResult.cached ? 'cache' : 'novo'}`);
                 return {
                     success: true,
                     type: 'local',
